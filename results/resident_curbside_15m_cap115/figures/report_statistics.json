@@ -1,0 +1,69 @@
+{
+  "results_folder": "results/resident_curbside_15m_cap115",
+  "solver": "HiGHS (SciPy) via gurobipy-compatible test harness",
+  "stage1_status_gap": [
+    "OPTIMAL",
+    9.710174747276645e-05
+  ],
+  "stage2_status_gap": [
+    "OPTIMAL",
+    6.898950233375552e-05
+  ],
+  "service_rate_pct": 67.65,
+  "served_kwh_per_week": 664652.94,
+  "projected_demand_kwh_per_week": 982519.84,
+  "investment_usd": 11987331.0,
+  "municipal_investment_usd": 487331.0,
+  "curbside_investment_usd": 11500000.0,
+  "unused_budget_usd": 3012669.0,
+  "municipal_sites": 11,
+  "municipal_added_ports": 43,
+  "curbside_sites": 115,
+  "curbside_ports": 460,
+  "curbside_sites_by_borough": {
+    "Brooklyn": 46,
+    "Queens": 35,
+    "Bronx": 18,
+    "Staten Island": 8,
+    "Manhattan": 8
+  },
+  "service_rate_by_shortage_group_pct": {
+    "High shortage": 39.18,
+    "Partial shortage": 32.69,
+    "Low shortage": 96.03
+  },
+  "tracts_by_shortage_group": {
+    "Low shortage": 1159,
+    "High shortage": 1121,
+    "Partial shortage": 5
+  },
+  "service_rate_by_borough_pct": {
+    "Bronx": 72.0,
+    "Brooklyn": 76.72,
+    "Manhattan": 99.39,
+    "Queens": 62.81,
+    "Staten Island": 25.51
+  },
+  "high_shortage_share_of_unmet_pct": 90.05,
+  "no_existing_capacity_tracts": 1121,
+  "no_existing_capacity_service_rate_pct": 39.18,
+  "high_shortage_tracts_without_candidate": 644,
+  "their_share_of_high_shortage_unmet_pct": 95.69,
+  "existing_network_only": {
+    "results_folder": "results/no_investment",
+    "service_rate_pct": 47.1,
+    "served_kwh_per_week": 462736.64,
+    "service_rate_by_shortage_group_pct": {
+      "High shortage": 0.0,
+      "Partial shortage": 30.54,
+      "Low shortage": 92.56
+    },
+    "service_rate_by_borough_pct": {
+      "Bronx": 47.1,
+      "Brooklyn": 48.39,
+      "Manhattan": 94.74,
+      "Queens": 42.18,
+      "Staten Island": 9.48
+    }
+  }
+}
