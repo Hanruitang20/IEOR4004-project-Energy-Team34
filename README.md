@@ -6,6 +6,10 @@ This Python/Gurobi project helps NYC DOT choose where to add public Level 2 char
 
 The model first maximizes equity-weighted weekly charging energy served, then minimizes installation cost while preserving the first-stage incumbent within a small numerical tolerance. Equity weights represent existing charging-access shortages, not income or demographic equity.
 
+## Reproducing the report
+
+To reproduce every number, table and figure in the final report step by step, follow **[REPRODUCIBILITY.md](REPRODUCIBILITY.md)**.
+
 ## How to run Gurobi
 
 **Start with [run_gurobi.py](run_gurobi.py)**. It selects the current municipal + resident-curbside model. The actual Gurobi variables, objective and constraints are in [src/optimization.py](src/optimization.py).
@@ -28,17 +32,19 @@ The launcher uses `config/tract_resident_curbside_15m_cap150.json`; fresh result
 
 The current scenario uses a **hypothetical $15 million installation budget**, a **0.5-mile Haversine radius**, and a maximum of **150 new curbside sites**, each with four ports. Demand is represented by 2,285 Census-tract points, with 1,274 existing or candidate supply sites and 11,771 accessible demand-site pairs.
 
-| Recorded result | Main reference | Section 6 sensitivity reference |
+| Recorded result | **Recommended plan** (115-site cap) | Higher-service plan (Section 6 reference) |
 | --- | ---: | ---: |
-| Demand served | 664,576.38 kWh/week (67.64%) | 665,451.47 kWh/week (67.73%) |
-| Investment | $11,974,897 | $12,754,897 |
-| Unused budget | $3,025,103 | $2,245,103 |
-| Municipal facilities / added ports | 11 / 41 | 10 / 41 |
+| Demand served | 664,652.94 kWh/week (67.65%) | 665,451.47 kWh/week (67.73%) |
+| Investment | $11,987,331 | $12,754,897 |
+| Unused budget | $3,012,669 | $2,245,103 |
+| Municipal facilities / added ports | 11 / 43 | 10 / 41 |
 | New curbside sites / ports | 115 / 460 | 123 / 492 |
-| MIP-gap setting / time per stage | 0.5% / 120 seconds | 0.01% / 600 seconds |
-| Output folder | `results/resident_curbside_15m_cap150/` | `results/sensitivity_resident/reference/` |
+| Curbside site cap / MIP-gap setting | 115 / 0.01% | 150 / 0.01% |
+| Output folder | `results/resident_curbside_15m_cap115/` | `results/sensitivity_resident/reference/` |
 
-These are **recorded candidate solutions**, not guaranteed identical outputs on every rerun. The main reference's Stage 1 and Stage 2 gaps are 0.2053% and 0.4672%; both returned OPTIMAL within the configured tolerance. Stage 2 preserves the Stage 1 incumbent rather than a proven exact maximum. Different incumbents and alternative site selections can affect the reported cost and site counts. Keep solver settings and result folders attached to reported numbers.
+**The final report recommends the 115-site plan.** It is the lower-cost choice: compared with the 123-site plan, which is the most service the model finds within the $15M budget, it saves $767,566 and serves 798.49 kWh/week less (0.081 percentage points citywide) when both plans are scored the same way. With no new investment, the existing network serves 462,736.64 kWh/week (47.10%) and nothing in the 1,121 high-shortage tracts; see [the portfolio comparison](results/portfolio_comparison/RUN_NOTES.md), [the recommended plan](results/resident_curbside_15m_cap115/RUN_NOTES.md) and [the no-investment baseline](results/no_investment/RUN_NOTES.md). An earlier 0.5%-gap run (`results/resident_curbside_15m_cap150/`, 115 sites, 67.64%, $11,974,897) is kept for the record.
+
+These are **recorded candidate solutions**, not guaranteed identical outputs on every rerun. All runs returned OPTIMAL within their configured tolerance. Stage 2 preserves the Stage 1 incumbent rather than a proven exact maximum. Different incumbents and alternative site selections can affect the reported cost and site counts. Keep solver settings and result folders attached to reported numbers.
 
 ## Sensitivity analysis
 
@@ -78,6 +84,9 @@ Resident pins are suggestions, not approved construction sites. Tract points app
 | `config/tract_resident_curbside_15m_cap150.json` | Current municipal + resident-curbside scenario |
 | `src/data_preparation.py` | Demand allocation, inventory matching, capacities and accessibility |
 | `run_gurobi.py` | Current-model launcher; start here |
+| `REPRODUCIBILITY.md` | Step-by-step guide to reproduce the report |
+| `make_report_figures.py` | Section 5 figures and Section 4–5 statistics from any result folder |
+| `compare_portfolios.py` | Section 4 table: existing network vs. the two investment plans |
 | `src/optimization.py` | Actual Gurobi variables, constraints, two-stage objectives and checks |
 | `notebooks/` | Current Colab runner and archived Milestone 4 notebook |
 | `data/` | Cleaned workbooks, CSVs and source snapshots |

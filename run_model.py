@@ -23,16 +23,33 @@ def main() -> None:
     parser.add_argument("--service-radius-miles", type=float)
     parser.add_argument("--annual-growth-rate", type=float)
     parser.add_argument("--planning-horizon-years", type=int)
+    parser.add_argument("--mip-gap", type=float, help="relative MIP gap per stage, e.g. 0.0001")
+    parser.add_argument("--time-limit-seconds", type=float, help="time limit per stage")
+    parser.add_argument("--curbside-max-sites", type=int, help="maximum number of new curbside sites")
+    parser.add_argument(
+        "--fixed-portfolio", type=Path,
+        help="output folder of an earlier run; its investment plan is fixed and only flows are optimized",
+    )
+    parser.add_argument(
+        "--no-investment", action="store_true",
+        help="existing network only: sets the budget to $0 so no ports or sites are added",
+    )
     args = parser.parse_args()
+    if args.no_investment and (args.budget_usd or args.fixed_portfolio):
+        parser.error("--no-investment cannot be combined with --budget-usd or --fixed-portfolio")
 
     overrides = {
         key: value
         for key, value in {
-            "budget_usd": args.budget_usd,
             "equity_lambda": args.equity_lambda,
             "service_radius_miles": args.service_radius_miles,
             "annual_demand_growth_rate": args.annual_growth_rate,
             "planning_horizon_years": args.planning_horizon_years,
+            "mip_gap": args.mip_gap,
+            "time_limit_seconds": args.time_limit_seconds,
+            "curbside_max_sites": args.curbside_max_sites,
+            "fixed_portfolio_dir": str(args.fixed_portfolio.resolve()) if args.fixed_portfolio else None,
+            "budget_usd": 0.0 if args.no_investment else args.budget_usd,
         }.items()
         if value is not None
     }

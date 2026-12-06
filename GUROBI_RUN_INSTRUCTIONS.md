@@ -88,7 +88,11 @@ Open `outputs/current_model/` in VS Code or Finder/File Explorer:
 
 In a candidate CSV, filter **`selected = 1`** to see investment decisions. Unselected rows are retained so the complete candidate set can be reviewed. In the summary, `additional_ports` means municipal ports; add `curbside_ports` for the combined total. `investment_cost_usd` already includes both.
 
-The recorded main result is 664,576.38 kWh/week served (67.64%) for $11,974,897: 11 municipal facilities with 41 added ports and 115 curbside sites with 460 ports. It is stored in `results/resident_curbside_15m_cap150/`. Nonzero solver gaps and alternative portfolios mean a rerun need not select identical sites. Read the actual gaps and checks rather than assuming an exact optimum or guaranteed construction feasibility.
+The default command reproduces the faster recorded run in `results/resident_curbside_15m_cap150/`: 664,576.38 kWh/week served (67.64%) for $11,974,897, with 11 municipal facilities (41 added ports) and 115 curbside sites (460 ports). The final report recommends a 115-site plan found with the tighter setting and a 115-site cap (`results/resident_curbside_15m_cap115/`: 67.65%, $11,987,331, 11 facilities with 43 ports and 115 curbside sites):
+
+```bash
+python run_gurobi.py --curbside-max-sites 115 --mip-gap 0.0001 --time-limit-seconds 600 --output-dir outputs/recommended
+``` Nonzero solver gaps and alternative portfolios mean a rerun need not select identical sites. Read the actual gaps and checks rather than assuming an exact optimum or guaranteed construction feasibility.
 
 ## 6. Run the automated checks
 
@@ -116,6 +120,24 @@ These commands test budget, curbside cost, projected demand, capacity factor, eq
 ```bash
 python run_gurobi.py --budget-usd 10000000 --output-dir outputs/budget_10m
 ```
+
+To use the report's tighter solver setting (0.01% gap, 600 seconds per stage):
+
+```bash
+python run_gurobi.py --mip-gap 0.0001 --time-limit-seconds 600 --output-dir outputs/report_reference
+python make_report_figures.py outputs/report_reference
+```
+
+To compare plans with the existing network (Section 4 of the report):
+
+```bash
+python run_gurobi.py --no-investment --output-dir results/no_investment
+python run_gurobi.py --fixed-portfolio results/sensitivity_resident/reference --output-dir results/portfolio_comparison/portfolio_eval_123
+python run_gurobi.py --fixed-portfolio results/resident_curbside_15m_cap115 --output-dir results/portfolio_comparison/portfolio_eval_cap115
+python compare_portfolios.py
+```
+
+`--no-investment` sets the budget to $0. `--fixed-portfolio` keeps the investment plan from an earlier output folder and re-optimizes only the energy flows. `--curbside-max-sites N` changes the 150-site cap.
 
 For other inputs, copy the current JSON config, edit the copy, then pass `--config path/to/copy.json`. Keep assumptions and output folders with reported numbers. Increasing radius also changes the accessibility-based shortage scores.
 
