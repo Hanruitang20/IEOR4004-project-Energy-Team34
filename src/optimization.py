@@ -32,6 +32,64 @@ def _status_name(gp, status: int) -> str:
     return names.get(status, f"STATUS_{status}")
 
 
+def _solver_label(gp) -> str:
+    try:
+        return "Gurobi " + ".".join(str(v) for v in gp.gurobi.version())
+    except Exception:  # test harnesses that stand in for gurobipy
+        return str(getattr(gp, "SOLVER_LABEL", "Gurobi"))
+
+
+def _display_path(path: Path) -> str:
+    """Path relative to the working directory when possible, so outputs carry no user folders."""
+    try:
+        return str(path.resolve().relative_to(Path.cwd().resolve()))
+    except ValueError:
+        return str(path)
+
+
+def _fix_portfolio(model, gp, portfolio_dir: Path, y, x, w) -> dict[str, object]:
+    """Fix every investment decision to the plan saved in an earlier run's output folder.
+
+    Used to evaluate an existing portfolio under the current inputs: only the
+    energy flows are then optimized.  An empty folder name is not allowed; to
+    evaluate the existing network with no new investment, use budget_usd = 0.
+    """
+    municipal_file = portfolio_dir / "municipal_candidate_solution.csv"
+    if not municipal_file.exists():
+        raise FileNotFoundError(f"No municipal_candidate_solution.csv in {portfolio_dir}")
+    muni = pd.read_csv(municipal_file, dtype={"site_id": str}).set_index("site_id")
+    ports = muni["additional_ports"].fillna(0).astype(int)
+    missing = sorted(set(x) - set(ports.index))
+    if missing:
+        raise ValueError(f"Fixed portfolio lacks municipal sites: {missing[:5]}")
+    for site_id in x:
+        value = int(ports.at[site_id])
+        model.addConstr(x[site_id] <= value, name=f"fixed_x_ub[{site_id}]")
+        model.addConstr(x[site_id] >= value, name=f"fixed_x_lb[{site_id}]")
+        model.addConstr(y[site_id] <= int(value > 0), name=f"fixed_y_ub[{site_id}]")
+        model.addConstr(y[site_id] >= int(value > 0), name=f"fixed_y_lb[{site_id}]")
+    selected_curbside = 0
+    if w:
+        curb_file = portfolio_dir / "curbside_candidate_solution.csv"
+        if not curb_file.exists():
+            raise FileNotFoundError(f"No curbside_candidate_solution.csv in {portfolio_dir}")
+        curb = pd.read_csv(curb_file, dtype={"site_id": str}).set_index("site_id")
+        chosen = curb["selected"].fillna(0).astype(int)
+        missing = sorted(set(w) - set(chosen.index))
+        if missing:
+            raise ValueError(f"Fixed portfolio lacks curbside sites: {missing[:5]}")
+        for site_id in w:
+            value = int(chosen.at[site_id])
+            selected_curbside += value
+            model.addConstr(w[site_id] <= value, name=f"fixed_w_ub[{site_id}]")
+            model.addConstr(w[site_id] >= value, name=f"fixed_w_lb[{site_id}]")
+    return {
+        "fixed_portfolio_dir": _display_path(portfolio_dir),
+        "fixed_municipal_ports": int(ports.sum()),
+        "fixed_curbside_sites": selected_curbside,
+    }
+
+
 def solve_with_gurobi(data: ModelData) -> Solution:
     try:
         import gurobipy as gp
@@ -78,6 +136,10 @@ def solve_with_gurobi(data: ModelData) -> Solution:
         for pair_index in pairs.index
     }
     model.update()
+
+    fixed_info: dict[str, object] = {}
+    if config.get("fixed_portfolio_dir"):
+        fixed_info = _fix_portfolio(model, gp, Path(str(config["fixed_portfolio_dir"])), y, x, w)
 
     flow_by_demand = pairs.groupby("demand_id").groups
     flow_by_site = pairs.groupby("site_id").groups
@@ -223,7 +285,7 @@ def solve_with_gurobi(data: ModelData) -> Solution:
     )
     summary = {
         "scenario_name": config["scenario_name"],
-        "solver": "Gurobi",
+        "solver": _solver_label(gp),
         "solver_status": _status_name(gp, model.Status),
         "primary_solver_status": primary_status,
         "primary_mip_gap": primary_gap,
@@ -335,6 +397,14 @@ def solve_with_gurobi(data: ModelData) -> Solution:
         checks["all_checks_pass"] = bool(checks["all_checks_pass"] and checks["curbside_activation_holds"]
                                          and checks.get("curbside_site_limit_holds", True))
     checks["all_checks_pass"] = bool(checks["all_checks_pass"] and checks["primary_incumbent_preserved"])
+    summary["solver_settings"] = {
+        "mip_gap": float(config["mip_gap"]),
+        "time_limit_seconds_per_stage": float(config["time_limit_seconds"]),
+    }
+    summary["service_radius_miles"] = float(config["service_radius_miles"])
+    if config.get("curbside_max_sites") is not None:
+        summary["curbside_max_sites"] = int(config["curbside_max_sites"])
+    summary.update(fixed_info)
     return Solution(summary, municipal_result, demand_result, site_result, checks, curbside_result)
 
 
